@@ -1,7 +1,6 @@
 package ru.kovalenko.dto
 
 import kotlinx.serialization.Serializable
-import ru.kovalenko.RecordingId
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 

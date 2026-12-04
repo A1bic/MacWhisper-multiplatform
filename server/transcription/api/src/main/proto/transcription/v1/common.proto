@@ -1,0 +1,28 @@
+syntax = "proto3";
+
+package transcription.v1;
+
+option java_package = "ru.kovalenko.transcription.v1";
+option java_multiple_files = true;
+
+import "google/protobuf/timestamp.proto";
+import "shared/v1/common.proto";
+
+message GetTranscriptionRequest {
+  string transcription_id = 1;
+  string user_id = 2;
+}
+
+message GetTranscriptionResponse {
+  string id = 1;
+  string recording_id = 2;
+  shared.v1.TranscriptionStatus status = 3;
+  string model = 4;
+  optional string language = 5;
+  optional string full_text = 6;
+  optional string error_message = 7;
+  int32 attempts = 8;
+  google.protobuf.Timestamp created_at = 9;
+  optional google.protobuf.Timestamp started_at = 10;
+  optional google.protobuf.Timestamp finished_at = 11;
+}

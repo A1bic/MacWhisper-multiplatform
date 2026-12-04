@@ -1,3 +1,4 @@
+import org.flywaydb.gradle.task.AbstractFlywayTask
 import org.yaml.snakeyaml.Yaml
 
 plugins {
@@ -7,35 +8,56 @@ plugins {
 }
 
 val libs = the<VersionCatalogsExtension>().named("libs")
+
 fun lib(alias: String) = libs.findLibrary(alias).get()
 
-val appConfigFile = isolated.rootProject.projectDirectory.file("server/app/src/main/resources/application.yaml")
-val appConfig: Map<String, Any?> = Yaml().load(providers.fileContents(appConfigFile).asText.get())
+val domain = requireNotNull(project.parent?.name) { "db-conventions применяется к модулю вида :server:<имя>:impl" }
+val db = extensions.create("db", DatabaseConventionsExtension::class.java)
+db.configFile.convention("server/$domain/server/src/main/resources/application.yaml")
 
-fun appSetting(path: String): String? {
-    val raw = path.split('.')
-        .fold<String, Any?>(appConfig) { node, key -> (node as? Map<*, *>)?.get(key) }
-        ?.toString()
-        ?: return null
-    if (raw.startsWith("$$")) return raw.drop(1)
-    if (!raw.startsWith("$")) return raw
-
-    val keyWithDefault = raw.drop(1).removeSurrounding("{", "}")
-    val name = keyWithDefault.substringBefore(':').removePrefix("?")
-    val default = if (':' in keyWithDefault) keyWithDefault.substringAfter(':') else null
-    return providers.systemProperty(name)
-        .orElse(providers.environmentVariable(name))
-        .orNull
-        ?: default
-}
-
-val dbUrl = appSetting("db.url")
-val dbUser = appSetting("db.user")
-val dbPassword = appSetting("db.password")
-val dbSchema = requireNotNull(project.parent?.name) { "db-conventions применяется к модулю вида :server:<имя>:impl" }
-
+val dbSchema = domain
 val migrationsDir = layout.projectDirectory.dir("src/main/resources/db/migration/$dbSchema")
 val jooqDir = "src/main/jooq"
+val rootLayout = rootProject.layout
+
+fun dbSetting(key: String): Provider<String> =
+    db.configFile.flatMap { path ->
+        providers.fileContents(rootLayout.projectDirectory.file(path)).asText.flatMap { text ->
+            val yaml = Yaml().load(text) as? Map<*, *>
+            val raw =
+                key
+                    .split('.')
+                    .fold<String, Any?>(yaml) { node, k -> (node as? Map<*, *>)?.get(k) }
+                    ?.toString()
+            when {
+                raw == null -> {
+                    providers.provider { "" }
+                }
+
+                raw.startsWith("$$") -> {
+                    providers.provider { raw.drop(1) }
+                }
+
+                !raw.startsWith("$") -> {
+                    providers.provider { raw }
+                }
+
+                else -> {
+                    val keyWithDefault = raw.drop(1).removeSurrounding("{", "}")
+                    val name = keyWithDefault.substringBefore(':').removePrefix("?")
+                    val default = if (':' in keyWithDefault) keyWithDefault.substringAfter(':') else ""
+                    providers
+                        .systemProperty(name)
+                        .orElse(providers.environmentVariable(name))
+                        .orElse(default)
+                }
+            }
+        }
+    }
+
+val dbUrl = dbSetting("db.url")
+val dbUser = dbSetting("db.user")
+val dbPassword = dbSetting("db.password")
 
 dependencies {
     implementation(lib("jooq"))
@@ -47,21 +69,21 @@ dependencies {
     jooqCodegen(lib("postgres"))
 }
 
-flyway {
-    url = dbUrl
-    user = dbUser
-    password = dbPassword
+tasks.withType<AbstractFlywayTask>().configureEach {
+    url = dbUrl.get()
+    user = dbUser.get()
+    password = dbPassword.get()
     schemas = arrayOf(dbSchema)
     locations = arrayOf("filesystem:${migrationsDir.asFile.absolutePath}")
 }
 
 jooq {
-    configuration {
+    delayedConfiguration {
         jdbc {
             driver = "org.postgresql.Driver"
-            url = dbUrl
-            user = dbUser
-            password = dbPassword
+            url = dbUrl.get()
+            user = dbUser.get()
+            password = dbPassword.get()
         }
         generator {
             name = "org.jooq.codegen.KotlinGenerator"

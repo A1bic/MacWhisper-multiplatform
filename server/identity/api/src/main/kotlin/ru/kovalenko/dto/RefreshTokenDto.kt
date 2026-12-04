@@ -8,5 +8,5 @@ data class RefreshTokenDto(
     val refreshToken: String,
     val tokenType: String = "Bearer",
     val expiresIn: Long,
-    val user: UserDto
+    val user: UserDto,
 )

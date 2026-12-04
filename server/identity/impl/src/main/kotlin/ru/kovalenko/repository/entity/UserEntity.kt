@@ -1,7 +1,7 @@
 package ru.kovalenko.repository.entity
 
-import ru.kovalenko.UserId
 import ru.kovalenko.dto.UserDto
+import ru.kovalenko.id.UserId
 import ru.kovalenko.identity.jooq.tables.records.UsersRecord
 import kotlin.time.Instant
 import kotlin.time.toKotlinInstant
@@ -16,19 +16,21 @@ data class UserEntity(
     val updatedAt: Instant,
 )
 
-internal fun UsersRecord.toEntity() = UserEntity(
-    id = UserId(id!!.toKotlinUuid()),
-    email = email,
-    passwordHash = passwordHash,
-    displayName = displayName,
-    createdAt = createdAt!!.toInstant().toKotlinInstant(),
-    updatedAt = updatedAt!!.toInstant().toKotlinInstant()
-)
+internal fun UsersRecord.toEntity() =
+    UserEntity(
+        id = UserId(id!!.toKotlinUuid()),
+        email = email,
+        passwordHash = passwordHash,
+        displayName = displayName,
+        createdAt = createdAt!!.toInstant().toKotlinInstant(),
+        updatedAt = updatedAt!!.toInstant().toKotlinInstant(),
+    )
 
-internal fun UserEntity.toDto() = UserDto(
-    id = id.value,
-    email = email,
-    displayName = displayName,
-    createdAt = createdAt,
-    updatedAt = updatedAt
-)
+internal fun UserEntity.toDto() =
+    UserDto(
+        id = id.value,
+        email = email,
+        displayName = displayName,
+        createdAt = createdAt,
+        updatedAt = updatedAt,
+    )

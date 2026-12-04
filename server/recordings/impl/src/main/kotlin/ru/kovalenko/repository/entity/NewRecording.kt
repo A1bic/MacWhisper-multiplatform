@@ -1,7 +1,7 @@
 package ru.kovalenko.repository.entity
 
-import ru.kovalenko.RecordingId
-import ru.kovalenko.UserId
+import ru.kovalenko.id.RecordingId
+import ru.kovalenko.id.UserId
 
 data class NewRecording(
     val id: RecordingId,
@@ -12,5 +12,5 @@ data class NewRecording(
     val sizeBytes: Long,
     val checksumSha256: String,
     val storageBucket: String,
-    val storageKey: String
+    val storageKey: String,
 )

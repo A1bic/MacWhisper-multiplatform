@@ -1,7 +1,7 @@
 package ru.kovalenko.operations
 
-import ru.kovalenko.UserId
 import ru.kovalenko.dto.RecordingDto
+import ru.kovalenko.id.UserId
 import java.io.InputStream
 
 class AddRecording private constructor() {
@@ -10,11 +10,16 @@ class AddRecording private constructor() {
         val title: String,
         val originalFilename: String?,
         val mimeType: String,
-        val content: InputStream
+        val content: InputStream,
     )
 
     sealed interface Response {
-        data class Success(val dto: RecordingDto): Response
-        data class Failure(val message: String): Response
+        data class Success(
+            val dto: RecordingDto,
+        ) : Response
+
+        data class Failure(
+            val message: String,
+        ) : Response
     }
 }

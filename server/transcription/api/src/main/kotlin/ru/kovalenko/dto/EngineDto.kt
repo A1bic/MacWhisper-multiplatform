@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 data class EngineDto(
     val baseUrl: String,
     val apiKey: String,
-    val model: String
+    val model: String,
 ) {
     override fun toString(): String = "EngineDto(baseUrl=$baseUrl, model=$model, apiKey=***)"
 }

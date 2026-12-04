@@ -1,8 +1,8 @@
 package ru.kovalenko.repository.entity
 
-import ru.kovalenko.RecordingId
 import ru.kovalenko.dto.RecordingDto
 import ru.kovalenko.dto.TranscriptionDto
+import ru.kovalenko.id.RecordingId
 import ru.kovalenko.recordings.jooq.tables.records.RecordingsRecord
 import kotlin.time.Instant
 import kotlin.time.toKotlinInstant
@@ -20,34 +20,36 @@ data class RecordingEntity(
     val checksumSha256: String?,
     val createdAt: Instant,
     val updatedAt: Instant,
-    val deletedAt: Instant?
+    val deletedAt: Instant?,
 )
 
-internal fun RecordingsRecord.toEntity() = RecordingEntity(
-    id = RecordingId(id!!.toKotlinUuid()),
-    title = title,
-    originalFileName = originalFilename,
-    mimeType = mimeType,
-    sizeBytes = sizeBytes,
-    durationMs = durationMs,
-    storageBucket = storageBucket,
-    storageKey = storageKey,
-    checksumSha256 = checksumSha256,
-    createdAt = createdAt!!.toInstant().toKotlinInstant(),
-    updatedAt = updatedAt!!.toInstant().toKotlinInstant(),
-    deletedAt = deletedAt?.toInstant()?.toKotlinInstant()
-)
+internal fun RecordingsRecord.toEntity() =
+    RecordingEntity(
+        id = RecordingId(id!!.toKotlinUuid()),
+        title = title,
+        originalFileName = originalFilename,
+        mimeType = mimeType,
+        sizeBytes = sizeBytes,
+        durationMs = durationMs,
+        storageBucket = storageBucket,
+        storageKey = storageKey,
+        checksumSha256 = checksumSha256,
+        createdAt = createdAt!!.toInstant().toKotlinInstant(),
+        updatedAt = updatedAt!!.toInstant().toKotlinInstant(),
+        deletedAt = deletedAt?.toInstant()?.toKotlinInstant(),
+    )
 
-internal fun RecordingEntity.toDto(latestTranscription: TranscriptionDto? = null) = RecordingDto(
-    id = id.value,
-    title = title,
-    originalFileName = originalFileName,
-    mimeType = mimeType,
-    sizeBytes = sizeBytes,
-    durationMs = durationMs,
-    checksumSha256 = checksumSha256,
-    lastestTranscription = latestTranscription,
-    createdAt = createdAt,
-    updatedAt = updatedAt,
-    deletedAt = deletedAt
-)
+internal fun RecordingEntity.toDto(latestTranscription: TranscriptionDto? = null) =
+    RecordingDto(
+        id = id.value,
+        title = title,
+        originalFileName = originalFileName,
+        mimeType = mimeType,
+        sizeBytes = sizeBytes,
+        durationMs = durationMs,
+        checksumSha256 = checksumSha256,
+        latestTranscription = latestTranscription,
+        createdAt = createdAt,
+        updatedAt = updatedAt,
+        deletedAt = deletedAt,
+    )
