@@ -14,6 +14,11 @@ hikari = "7.1.0"
 snakeyaml = "2.6"
 kotlinx-serialization = "1.11.0"
 bcrypt = "0.10.2"
+grpc = "1.85.1"
+grpc-kotlin = "1.4.3"
+protobuf = "3.25.9"
+protobuf-gradle-plugin = "0.10.1"
+kafka = "4.4.0"
 
 [libraries]
 guava = { module = "com.google.guava:guava", version.ref = "guava" }
@@ -50,3 +55,14 @@ kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", v
 kotlin-serialization-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-serialization", version.ref = "kotlin" }
 flyway-gradle-plugin = { module = "org.flywaydb:flyway-gradle-plugin", version.ref = "flyway" }
 snakeyaml = { module = "org.yaml:snakeyaml", version.ref = "snakeyaml" }
+grpc-stub = { module = "io.grpc:grpc-stub", version.ref = "grpc" }
+grpc-kotlin-stub = { module = "io.grpc:grpc-kotlin-stub", version.ref = "grpc-kotlin" }
+grpc-core = { module = "io.grpc:grpc-core", version.ref = "grpc" }
+grpc-protobuf = { module = "io.grpc:grpc-protobuf", version.ref = "grpc" }
+grpc-netty-shaded = { module = "io.grpc:grpc-netty-shaded", version.ref = "grpc" }
+protobuf-kotlin = { module = "com.google.protobuf:protobuf-kotlin", version.ref = "protobuf" }
+protoc = { module = "com.google.protobuf:protoc", version.ref = "protobuf" }
+kafka-client = { module = "org.apache.kafka:kafka-clients", version.ref = "kafka"}
+
+[plugins]
+protobuf = { id = "com.google.protobuf", version.ref = "protobuf-gradle-plugin" }

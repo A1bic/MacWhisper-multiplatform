@@ -8,4 +8,5 @@ data class DownloadLinkDto(
     val url: String,
     val expiresAt: Instant,
     val mimeType: String,
-    val sizeBytes: Long)
+    val sizeBytes: Long,
+)

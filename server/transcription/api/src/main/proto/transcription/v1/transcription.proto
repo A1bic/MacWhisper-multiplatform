@@ -1,0 +1,12 @@
+syntax = "proto3";
+
+package transcription.v1;
+
+option java_package = "ru.kovalenko.transcription.v1";
+option java_multiple_files = true;
+
+import "transcription/v1/common.proto";
+
+service TranscriptionService {
+  rpc GetTranscription(GetTranscriptionRequest) returns (GetTranscriptionResponse);
+}

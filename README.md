@@ -34,17 +34,43 @@
 - JDK 21+
 - Docker и Docker Compose
 
-### Запуск
+### Запуск через Docker Compose
+
+Каждый сервис собирается в собственный образ и поднимается отдельным контейнером:
+
+| Сервис | Модуль | Порт | Dockerfile |
+|--------|--------|------|------------|
+| `identity` | `server:identity:server` | 8081 | `server/identity/server/Dockerfile` |
+| `recordings` | `server:recordings:server` | 8082 | `server/recordings/server/Dockerfile` |
+| `transcription` | `server:transcription:server` | 9091 (gRPC) | `server/transcription/server/Dockerfile` |
+| `summarization` | `server:summarization:server` | 8084 | `server/summarization/server/Dockerfile` |
+| `app` | `server:app` | 8080 | `server/app/Dockerfile` |
 
 ```bash
-git clone https://github.com/<user>/<repo>.git
-cd <repo>
-cp .env.example .env        # заполни переменные
-docker compose up -d        # поднимет PostgreSQL и MinIO
-./gradlew run
+docker compose -f Docker/docker-compose.yaml up -d --build       # микросервисы + PostgreSQL, Kafka, MinIO
+docker compose -f Docker/docker-compose.yaml up -d identity      # один сервис и его зависимости
+docker compose -f Docker/docker-compose.yaml --profile all-in-one up -d app   # монолит целиком
 ```
 
-Сервер будет доступен на `http://localhost:8080`, проверка: `GET /api/v1/health`.
+Для Docker Compose используются те же команды через `make`: `make docker-up`, `make docker-up_identity`, `make docker-down`.
+
+Образ можно собрать и запустить отдельно, без compose:
+
+```bash
+docker build -f server/identity/server/Dockerfile -t macwhisper/identity .
+docker run --rm -p 8081:8081 \
+  -e DB_URL=jdbc:postgresql://host.docker.internal:5433/mac_whisper \
+  -e DB_USER=postgres -e DB_PASSWORD=postgres -e JWT_SECRET=secret \
+  macwhisper/identity
+```
+
+Порядок миграций задан схемами (`identity` → `recordings` → `transcription` → `summarization`), сервисы выполняют их при старте и ждут готовности зависимостей.
+
+### Запуск без Docker
+
+```bash
+./gradlew :server:identity:server:run   # или recordings / transcription / summarization / app
+```
 
 ### Переменные окружения
 

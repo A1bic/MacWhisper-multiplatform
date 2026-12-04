@@ -6,6 +6,7 @@ import com.auth0.jwt.exceptions.JWTVerificationException
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
+import ru.kovalenko.id.UserId
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import kotlin.time.Duration.Companion.days
@@ -14,19 +15,21 @@ import kotlin.time.toJavaDuration
 import kotlin.uuid.Uuid
 
 class TokenServiceTest {
-    private val cfg = JwtConfig(
-        secret = "test-secret",
-        issuer = "test-issuer",
-        audience = "test-audience",
-        realm = "test-realm",
-        accessTtl = 15.minutes,
-        refreshTtl = 30.days,
-    )
+    private val cfg =
+        JwtConfig(
+            secret = "test-secret",
+            issuer = "test-issuer",
+            audience = "test-audience",
+            realm = "test-realm",
+            accessTtl = 15.minutes,
+            refreshTtl = 30.days,
+        )
     private val tokens = TokenService(cfg)
     private val userId = UserId(Uuid.random())
 
     private fun verifier(secret: String = cfg.secret) =
-        JWT.require(Algorithm.HMAC256(secret))
+        JWT
+            .require(Algorithm.HMAC256(secret))
             .withIssuer(cfg.issuer)
             .withAudience(cfg.audience)
             .build()
