@@ -2,6 +2,7 @@ plugins {
     kotlin("jvm")
     kotlin("plugin.serialization")
     `java-library`
+    id("org.jlleitschuh.gradle.ktlint")
 }
 
 group = "ru.kovalenko" + project.path.substringBeforeLast(':').replace(':', '.')
@@ -28,4 +29,8 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+}
+
+ktlint {
+    version.set("1.8.0")
 }

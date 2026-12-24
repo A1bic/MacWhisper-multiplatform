@@ -2,9 +2,9 @@ package ru.kovalenko.repository.entity
 
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
-import ru.kovalenko.RecordingId
-import ru.kovalenko.TranscriptionId
 import ru.kovalenko.dto.TranscriptionStatus
+import ru.kovalenko.id.RecordingId
+import ru.kovalenko.id.TranscriptionId
 import ru.kovalenko.transcription.jooq.enums.JobStatus
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
@@ -21,19 +21,20 @@ class TranscriptionMappingTest {
     @Test
     fun `entity maps to dto field by field`() {
         val now = Clock.System.now()
-        val entity = TranscriptionEntity(
-            id = TranscriptionId(Uuid.random()),
-            recordingId = RecordingId(Uuid.random()),
-            status = JobStatus.failed,
-            model = "whisper-1",
-            language = "ru",
-            fullText = null,
-            errorMessage = "timeout",
-            attempts = 2,
-            createdAt = now,
-            startedAt = now,
-            finishedAt = now,
-        )
+        val entity =
+            TranscriptionEntity(
+                id = TranscriptionId(Uuid.random()),
+                recordingId = RecordingId(Uuid.random()),
+                status = JobStatus.failed,
+                model = "whisper-1",
+                language = "ru",
+                fullText = null,
+                errorMessage = "timeout",
+                attempts = 2,
+                createdAt = now,
+                startedAt = now,
+                finishedAt = now,
+            )
 
         val dto = entity.toDto()
 

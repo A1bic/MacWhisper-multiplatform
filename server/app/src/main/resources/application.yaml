@@ -24,3 +24,24 @@ minio:
   buckets:
     recordings: "recordings"
     transcriptions: "transcriptions"
+
+kafka:
+  bootstrapServers: "$KAFKA_BOOTSTRAP_SERVERS:localhost:29092"
+  topic: "transcription.jobs"
+  groupId: "transcription-worker"
+  partitions: 3
+  summaryTopic: "summarization.jobs"
+  summaryGroupId: "summarization-worker"
+  summaryPartitions: 3
+
+transcription:
+  timeoutMs: "$TRANSCRIPTION_TIMEOUT_MS:300000"
+  retry:
+    maxAttempts: "$TRANSCRIPTION_RETRY_MAX_ATTEMPTS:3"
+    backoffBaseMs: "$TRANSCRIPTION_RETRY_BACKOFF_BASE_MS:1000"
+
+summarization:
+  timeoutMs: "$SUMMARIZATION_TIMEOUT_MS:60000"
+  retry:
+    maxAttempts: "$SUMMARIZATION_RETRY_MAX_ATTEMPTS:3"
+    backoffBaseMs: "$SUMMARIZATION_RETRY_BACKOFF_BASE_MS:1000"

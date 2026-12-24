@@ -1,14 +1,22 @@
 package ru.kovalenko.operations
 
-import ru.kovalenko.RecordingId
 import ru.kovalenko.dto.DownloadLinkDto
-import kotlin.time.Instant
+import ru.kovalenko.id.RecordingId
+import ru.kovalenko.id.UserId
 
 class DownloadRecording private constructor() {
-    data class Request(val id: RecordingId)
+    data class Request(
+        val userId: UserId,
+        val recordingId: RecordingId,
+    )
 
     sealed interface Response {
-        data class Success(val response: DownloadLinkDto) : Response
-        data class NotFound(val error: String): Response
+        data class Success(
+            val response: DownloadLinkDto,
+        ) : Response
+
+        data class NotFound(
+            val error: String,
+        ) : Response
     }
 }

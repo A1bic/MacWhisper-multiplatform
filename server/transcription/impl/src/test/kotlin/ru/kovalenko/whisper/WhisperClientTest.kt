@@ -7,10 +7,12 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlinx.coroutines.runBlocking
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
 import ru.kovalenko.dto.EngineDto
+import ru.kovalenko.errors.ProviderException
 import ru.kovalenko.mockHttpClient
 import ru.kovalenko.whisper.models.WhisperSegment
 
@@ -19,15 +21,21 @@ class WhisperClientTest {
     private var request: HttpRequestData? = null
     private var body: String = ""
 
-    private fun client(status: HttpStatusCode = HttpStatusCode.OK, response: String = RESPONSE) =
-        WhisperClient(mockHttpClient { req ->
+    private fun client(
+        status: HttpStatusCode = HttpStatusCode.OK,
+        response: String = RESPONSE,
+    ) = WhisperClient(
+        mockHttpClient { req ->
             request = req
             body = req.body.toByteArray().decodeToString()
             respond(response, status, headersOf(HttpHeaders.ContentType, "application/json"))
-        })
+        },
+    )
 
-    private fun transcribe(client: WhisperClient, language: String? = "ru") =
-        client.transcribe(engine, byteArrayOf(1, 2, 3), "meeting.m4a", "audio/mp4", language)
+    private fun transcribe(
+        client: WhisperClient,
+        language: String? = "ru",
+    ) = runBlocking { client.transcribe(engine, byteArrayOf(1, 2, 3), "meeting.m4a", "audio/mp4", language) }
 
     @Test
     fun `posts to audio transcriptions under base url`() {
@@ -85,16 +93,26 @@ class WhisperClientTest {
     }
 
     @Test
-    fun `fails with status and body when service responds with error`() {
+    fun `fails as retryable when service responds with server error`() {
         val client = client(HttpStatusCode.ServiceUnavailable, """{"error":"model is loading"}""")
 
         assertThatThrownBy { transcribe(client) }
-            .isInstanceOf(IllegalStateException::class.java)
+            .isInstanceOf(ProviderException.Retryable::class.java)
             .hasMessageContaining("503")
             .hasMessageContaining("model is loading")
     }
 
+    @Test
+    fun `fails as permanent when service responds with client error`() {
+        val client = client(HttpStatusCode.BadRequest, """{"error":"bad request"}""")
+
+        assertThatThrownBy { transcribe(client) }
+            .isInstanceOf(ProviderException.Permanent::class.java)
+            .hasMessageContaining("400")
+    }
+
     companion object {
-        const val RESPONSE = """{"text":" Привет мир ","language":"ru","segments":[{"id":0,"start":0.0,"end":1.25,"text":" Привет"},{"id":1,"start":1.25,"end":2.5,"text":" мир "}]}"""
+        const val RESPONSE =
+            """{"text":" Привет мир ","language":"ru","segments":[{"id":0,"start":0.0,"end":1.25,"text":" Привет"},{"id":1,"start":1.25,"end":2.5,"text":" мир "}]}"""
     }
 }

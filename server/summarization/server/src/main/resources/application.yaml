@@ -1,0 +1,36 @@
+ktor:
+  deployment:
+    port: 8084
+
+jwt:
+  secret: "$JWT_SECRET:secret"
+  issuer: "macwhisper-backend"
+  audience: "whisper-android"
+  realm: "whisper-api"
+  accessTtlMinutes: 15
+  refreshTtlDays: 30
+
+db:
+  user: "$DB_USER:postgres"
+  password: "$DB_PASSWORD:postgres"
+  url: "$DB_URL:jdbc:postgresql://localhost:5433/mac_whisper"
+
+kafka:
+  bootstrapServers: "$KAFKA_BOOTSTRAP_SERVERS:localhost:29092"
+  summaryTopic: "summarization.jobs"
+  summaryGroupId: "summarization-worker"
+  summaryPartitions: 3
+
+transcription:
+  grpc:
+    host: "$TRANSCRIPTION_GRPC_HOST:localhost"
+    port: "$TRANSCRIPTION_GRPC_PORT:9091"
+    deadlineMs: "$TRANSCRIPTION_GRPC_DEADLINE_MS:5000"
+    retry:
+      maxAttempts: "$TRANSCRIPTION_GRPC_RETRY_MAX_ATTEMPTS:3"
+
+summarization:
+  timeoutMs: "$SUMMARIZATION_TIMEOUT_MS:60000"
+  retry:
+    maxAttempts: "$SUMMARIZATION_RETRY_MAX_ATTEMPTS:3"
+    backoffBaseMs: "$SUMMARIZATION_RETRY_BACKOFF_BASE_MS:1000"

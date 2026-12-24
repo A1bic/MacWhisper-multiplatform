@@ -13,8 +13,8 @@ data class RecordingDto(
     val sizeBytes: Long,
     val durationMs: Long?,
     val checksumSha256: String?,
-    val lastestTranscription: TranscriptionDto?,
+    val latestTranscription: TranscriptionDto?,
     val createdAt: Instant,
     val updatedAt: Instant,
-    val deletedAt: Instant?
+    val deletedAt: Instant?,
 )
