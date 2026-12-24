@@ -14,6 +14,7 @@ import ru.kovalenko.operations.DownloadRecording
 import ru.kovalenko.operations.GetAllRecordings
 import ru.kovalenko.operations.GetRecording
 import ru.kovalenko.operations.RenameRecording
+import ru.kovalenko.operations.StreamRecording
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.uuid.Uuid
@@ -246,6 +247,30 @@ class RecordingServiceImplTest {
             val response = service.getAll(GetAllRecordings.Request(userId, limit = 2))
 
             assertThat((response as GetAllRecordings.Response.Success).page.items).hasSize(2)
+        }
+    }
+
+    @Test
+    fun `stream returns not found for unknown recording`() {
+        runBlocking {
+            val response = service.stream(StreamRecording.Request(userId, RecordingId(Uuid.random())))
+
+            assertThat(response).isInstanceOf(StreamRecording.Response.NotFound::class.java)
+        }
+    }
+
+    @Test
+    fun `stream returns stored bytes with mime type`() {
+        runBlocking {
+            val dto = (service.save(request()) as AddRecording.Response.Success).dto
+
+            val response = service.stream(StreamRecording.Request(userId, RecordingId(dto.id)))
+
+            val success = response as StreamRecording.Response.Success
+            assertThat(success.stream.readBytes()).isEqualTo(audio)
+            assertThat(success.mimeType).isEqualTo("audio/mp4")
+            assertThat(success.filename).isEqualTo("meeting.m4a")
+            assertThat(success.sizeBytes).isEqualTo(5)
         }
     }
 }
