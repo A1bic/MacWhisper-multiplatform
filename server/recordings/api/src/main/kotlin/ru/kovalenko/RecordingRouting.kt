@@ -1,16 +1,21 @@
 package ru.kovalenko
 
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.MultiPartData
 import io.ktor.http.content.PartData
 import io.ktor.http.content.forEachPart
 import io.ktor.server.application.Application
+import io.ktor.server.application.ApplicationCall
 import io.ktor.server.auth.authenticate
 import io.ktor.server.request.receive
 import io.ktor.server.request.receiveMultipart
 import io.ktor.server.response.respond
+import io.ktor.server.response.respondBytes
 import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
+import io.ktor.server.routing.head
 import io.ktor.server.routing.patch
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
@@ -25,6 +30,7 @@ import ru.kovalenko.operations.GetAllRecordings
 import ru.kovalenko.operations.GetRecording
 import ru.kovalenko.operations.RenameRecording
 import ru.kovalenko.operations.RenameRecordingRequest
+import ru.kovalenko.operations.StreamRecording
 import ru.kovalenko.service.RecordingService
 import kotlin.time.toKotlinInstant
 import kotlin.uuid.Uuid
@@ -170,8 +176,95 @@ fun Application.configureRecordingRouting(recordingService: RecordingService) {
                             }
                         }
                     }
+                    get("/audio/stream") {
+                        val recordingId =
+                            call.parameters["recordingId"]
+                                ?.let(Uuid::parseOrNull)
+                                ?.let(::RecordingId)
+                                ?: return@get call.respondProblem(HttpStatusCode.BadRequest, "Invalid recordingId", "INVALID_ID")
+
+                        when (val r = recordingService.stream(StreamRecording.Request(call.userId(), recordingId))) {
+                            is StreamRecording.Response.NotFound -> {
+                                call.respondProblem(HttpStatusCode.NotFound, r.error, "NOT_FOUND")
+                            }
+
+                            is StreamRecording.Response.Success -> {
+                                respondAudio(call, r.stream.use { it.readBytes() }, r.mimeType, r.filename)
+                            }
+                        }
+                    }
+                    head("/audio/stream") {
+                        val recordingId =
+                            call.parameters["recordingId"]
+                                ?.let(Uuid::parseOrNull)
+                                ?.let(::RecordingId)
+                                ?: return@head call.respond(HttpStatusCode.BadRequest)
+
+                        when (val r = recordingService.stream(StreamRecording.Request(call.userId(), recordingId))) {
+                            is StreamRecording.Response.NotFound -> {
+                                call.respond(HttpStatusCode.NotFound)
+                            }
+
+                            is StreamRecording.Response.Success -> {
+                                respondAudio(call, r.stream.use { it.readBytes() }, r.mimeType, r.filename)
+                            }
+                        }
+                    }
                 }
             }
+        }
+    }
+}
+
+private suspend fun respondAudio(
+    call: ApplicationCall,
+    bytes: ByteArray,
+    mimeType: String,
+    filename: String,
+) {
+    val contentType = ContentType.parse(mimeType)
+    call.response.headers.append(HttpHeaders.AcceptRanges, "bytes")
+    call.response.headers.append(HttpHeaders.ContentDisposition, "inline; filename=\"$filename\"")
+    val range = call.request.headers[HttpHeaders.Range]
+    if (range == null) {
+        call.respondBytes(bytes, contentType, HttpStatusCode.OK)
+        return
+    }
+    val parsed = parseRange(range, bytes.size)
+    if (parsed == null) {
+        call.response.headers.append(HttpHeaders.ContentRange, "bytes */${bytes.size}")
+        call.respondBytes(ByteArray(0), contentType, HttpStatusCode.RequestedRangeNotSatisfiable)
+        return
+    }
+    val start = parsed.first
+    val end = parsed.last
+    call.response.headers.append(HttpHeaders.ContentRange, "bytes $start-$end/${bytes.size}")
+    call.respondBytes(bytes.copyOfRange(start, end + 1), contentType, HttpStatusCode.PartialContent)
+}
+
+private fun parseRange(
+    header: String,
+    size: Int,
+): IntRange? {
+    if (!header.startsWith("bytes=")) return null
+    val spec = header.removePrefix("bytes=").substringBefore(',')
+    val dash = spec.indexOf('-')
+    if (dash < 0) return null
+    val startText = spec.substring(0, dash)
+    val endText = spec.substring(dash + 1)
+    return when {
+        startText.isEmpty() -> {
+            val suffix = endText.toIntOrNull() ?: return null
+            if (suffix <= 0 || suffix > size) return null
+            (size - suffix) until size
+        }
+
+        else -> {
+            val start = startText.toIntOrNull() ?: return null
+            if (start >= size) return null
+            val end = if (endText.isEmpty()) size - 1 else (endText.toIntOrNull() ?: return null).coerceAtMost(size - 1)
+            if (end < start) return null
+            start..end
         }
     }
 }

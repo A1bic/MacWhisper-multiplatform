@@ -10,6 +10,7 @@ import ru.kovalenko.operations.DownloadRecording
 import ru.kovalenko.operations.GetAllRecordings
 import ru.kovalenko.operations.GetRecording
 import ru.kovalenko.operations.RenameRecording
+import ru.kovalenko.operations.StreamRecording
 import ru.kovalenko.repository.RecordingRepository
 import ru.kovalenko.repository.entity.NewRecording
 import ru.kovalenko.repository.entity.RecordingEntity
@@ -105,6 +106,18 @@ class RecordingServiceImpl(
                 sizeBytes = rec.sizeBytes,
             )
         return DownloadRecording.Response.Success(downloadLinkDto)
+    }
+
+    override suspend fun stream(request: StreamRecording.Request): StreamRecording.Response {
+        val rec =
+            recordingRepository.findById(request.recordingId, request.userId)
+                ?: return StreamRecording.Response.NotFound("Recording not found")
+        return StreamRecording.Response.Success(
+            stream = recordingStorage.open(rec.storageKey),
+            mimeType = rec.mimeType,
+            filename = rec.originalFileName ?: "recording",
+            sizeBytes = rec.sizeBytes,
+        )
     }
 
     private fun comparator(sort: String): Comparator<RecordingEntity> =

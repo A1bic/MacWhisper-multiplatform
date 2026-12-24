@@ -47,9 +47,17 @@
 | `app` | `server:app` | 8080 | `server/app/Dockerfile` |
 
 ```bash
+<<<<<<< HEAD
 docker compose -f Docker/docker-compose.yaml up -d --build       # микросервисы + PostgreSQL, Kafka, MinIO
 docker compose -f Docker/docker-compose.yaml up -d identity      # один сервис и его зависимости
 docker compose -f Docker/docker-compose.yaml --profile all-in-one up -d app   # монолит целиком
+=======
+git clone https://github.com/A1bic/MacWhisper-multiplatform.git
+cd MacWhisper-multiplatform
+cp .env.example .env        # заполни переменные
+docker compose up -d        # поднимет PostgreSQL и MinIO
+./gradlew run
+>>>>>>> e01fae8 (Update README.md)
 ```
 
 Для Docker Compose используются те же команды через `make`: `make docker-up`, `make docker-up_identity`, `make docker-down`.

@@ -6,6 +6,7 @@ import ru.kovalenko.operations.DownloadRecording
 import ru.kovalenko.operations.GetAllRecordings
 import ru.kovalenko.operations.GetRecording
 import ru.kovalenko.operations.RenameRecording
+import ru.kovalenko.operations.StreamRecording
 
 interface RecordingService {
     suspend fun save(request: AddRecording.Request): AddRecording.Response
@@ -19,4 +20,6 @@ interface RecordingService {
     suspend fun rename(request: RenameRecording.Request): RenameRecording.Response
 
     suspend fun download(request: DownloadRecording.Request): DownloadRecording.Response
+
+    suspend fun stream(request: StreamRecording.Request): StreamRecording.Response
 }

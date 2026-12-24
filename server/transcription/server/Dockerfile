@@ -8,7 +8,7 @@ COPY gradle gradle
 COPY buildSrc buildSrc
 COPY server server
 
-RUN --mount=type=cache,target=/root/.gradle \
+RUN --mount=type=cache,target=/root/.gradle,sharing=locked \
     ./gradlew :server:transcription:server:dockerLayout --no-daemon -q
 
 ARG JAVA_MODULES=java.base,java.desktop,java.logging,java.management,java.naming,java.security.jgss,java.sql,java.xml,jdk.unsupported,jdk.crypto.ec,jdk.zipfs
