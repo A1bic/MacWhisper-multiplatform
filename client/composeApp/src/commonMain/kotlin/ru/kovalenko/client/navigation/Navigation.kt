@@ -13,6 +13,8 @@ sealed interface Screen {
 
     data object Settings : Screen
 
+    data object Donate : Screen
+
     data object Record : Screen
 
     data class RecordingDetail(

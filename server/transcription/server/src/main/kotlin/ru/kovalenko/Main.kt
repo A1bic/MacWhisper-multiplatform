@@ -2,11 +2,22 @@ package ru.kovalenko
 
 import io.grpc.ServerBuilder
 import io.grpc.Status
+import io.ktor.server.application.Application
+import io.ktor.server.application.serverConfig
+import io.ktor.server.config.ApplicationConfig
 import io.ktor.server.config.ConfigLoader
+import io.ktor.server.engine.applicationEnvironment
+import io.ktor.server.engine.connector
+import io.ktor.server.engine.embeddedServer
+import io.ktor.server.netty.Netty
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
-import ru.kovalenko.dto.RecordingDto
+import ru.kovalenko.config.string
+import ru.kovalenko.errors.RetryPolicy
 import ru.kovalenko.helpers.toProto
-import ru.kovalenko.id.RecordingId
 import ru.kovalenko.id.TranscriptionId
 import ru.kovalenko.id.UserId
 import ru.kovalenko.infrastructure.database
@@ -21,8 +32,10 @@ import ru.kovalenko.transcription.v1.GetTranscriptionRequest
 import ru.kovalenko.transcription.v1.GetTranscriptionResponse
 import ru.kovalenko.transcription.v1.TranscriptionServiceGrpcKt
 import ru.kovalenko.transcription.v1.getTranscriptionResponse
-import java.io.InputStream
+import ru.kovalenko.whisper.WhisperClient
 import java.util.concurrent.TimeUnit
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.minutes
 import kotlin.uuid.Uuid
 
 class TranscriptionGrpcService(
@@ -62,55 +75,108 @@ class TranscriptionGrpcService(
     }
 }
 
+fun Application.transcriptionHttpModule(service: TranscriptionService) {
+    configureHealthRouting()
+    configureSerialization()
+    configureErrorHandling()
+    configureSecurity(jwtConfig())
+    configureTranscriptionRouting(service)
+}
+
+private fun jwtConfig(config: ApplicationConfig): JwtConfig =
+    config.config("jwt").let {
+        JwtConfig(
+            secret = it.property("secret").getString(),
+            issuer = it.property("issuer").getString(),
+            audience = it.property("audience").getString(),
+            realm = it.property("realm").getString(),
+            accessTtl =
+                it
+                    .property("accessTtlMinutes")
+                    .getString()
+                    .toInt()
+                    .minutes,
+            refreshTtl =
+                it
+                    .property("refreshTtlDays")
+                    .getString()
+                    .toInt()
+                    .days,
+        )
+    }
+
 fun main() {
     val profile = System.getenv("APP_ENV") ?: "development"
-    val config = ConfigLoader.loadAll("application.yaml", "application-$profile.yaml")
+    val appConfig = ConfigLoader.loadAll("application.yaml", "application-$profile.yaml")
+    val env = applicationEnvironment { config = appConfig }
 
-    val database = database(config)
+    val database = database(appConfig)
     val httpClient = httpClient()
-    val recordings: RecordingProvider = recordingsStub()
+
+    val recordings =
+        RecordingsHttpClient(
+            httpClient,
+            appConfig.string("recordings.baseUrl") ?: "http://localhost:8082",
+            jwtConfig(appConfig),
+        )
 
     database.migrate(TranscriptionSchema.TRANSCRIPTION_SCHEMA.name)
     val repository = TranscriptionRepositoryImpl(database.dsl)
     runBlocking { repository.failInterrupted() }
 
-    val bootstrapServers = config.propertyOrNull("kafka.bootstrapServers")?.getString() ?: "localhost:29092"
-    val topic = config.propertyOrNull("kafka.topic")?.getString() ?: "transcription.jobs"
-    val partitions = config.propertyOrNull("kafka.partitions")?.getString()?.toInt() ?: 3
+    val bootstrapServers = appConfig.string("kafka.bootstrapServers") ?: "localhost:29092"
+    val topic = appConfig.string("kafka.topic") ?: "transcription.jobs"
+    val groupId = appConfig.string("kafka.groupId") ?: "transcription-worker"
+    val partitions = appConfig.string("kafka.partitions")?.toInt() ?: 3
     val queue = TranscriptionQueueImpl(bootstrapServers, topic)
     queue.ensureTopic(partitions)
 
-    val service = TranscriptionServiceImpl(repository, recordings, queue)
+    val timeoutMs = appConfig.string("transcription.timeoutMs")?.toLong() ?: 300_000
+    val retryMaxAttempts = appConfig.string("transcription.retry.maxAttempts")?.toInt() ?: 3
+    val retryBackoffBaseMs = appConfig.string("transcription.retry.backoffBaseMs")?.toLong() ?: 1_000
 
-    val grpcPort = config.property("grpc.port").getString().toInt()
-    val server =
+    val service = TranscriptionServiceImpl(repository, recordings, queue)
+    val worker =
+        TranscriptionWorker(
+            repository,
+            recordings,
+            WhisperClient(httpClient, timeoutMs),
+            RetryPolicy(retryMaxAttempts, retryBackoffBaseMs),
+        )
+    val consumer = TranscriptionConsumer(bootstrapServers, topic, groupId, worker)
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    consumer.start(scope)
+
+    val grpcServer =
         ServerBuilder
-            .forPort(grpcPort)
+            .forPort(appConfig.property("grpc.port").getString().toInt())
             .addService(TranscriptionGrpcService(service))
             .build()
             .start()
 
     Runtime.getRuntime().addShutdownHook(
         Thread {
-            server.shutdown()
-            server.awaitTermination(30, TimeUnit.SECONDS)
-            queue.close()
-            httpClient.close()
-            database.close()
+            runCatching { grpcServer.shutdown().awaitTermination(30, TimeUnit.SECONDS) }
+            runCatching { consumer.close() }
+            runCatching { queue.close() }
+            runCatching { httpClient.close() }
+            runCatching { database.close() }
+            runCatching { scope.cancel() }
         },
     )
 
-    server.awaitTermination()
+    embeddedServer(
+        factory = Netty,
+        rootConfig =
+            serverConfig(env) {
+                module {
+                    transcriptionHttpModule(service)
+                }
+            },
+        configure = {
+            connector {
+                port = appConfig.property("ktor.deployment.port").getString().toInt()
+            }
+        },
+    ).start(wait = true)
 }
-
-// TODO: заменить на gRPC-клиент recordings-сервиса, когда тот появится.
-// Пока transcription не может проверить наличие записи и открыть аудио.
-private fun recordingsStub(): RecordingProvider =
-    object : RecordingProvider {
-        override suspend fun find(
-            recordingId: RecordingId,
-            userId: UserId,
-        ): RecordingDto? = TODO("recordings gRPC-клиент ещё не реализован")
-
-        override suspend fun openAudio(recordingId: RecordingId): InputStream = TODO("recordings gRPC-клиент ещё не реализован")
-    }

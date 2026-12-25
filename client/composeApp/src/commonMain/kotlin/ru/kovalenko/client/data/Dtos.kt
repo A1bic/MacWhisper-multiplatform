@@ -195,3 +195,20 @@ data class CreateSummaryRequestDto(
     val engine: EngineDto,
     val prompt: String? = null,
 )
+
+@Serializable
+data class DonateRequestDto(
+    val number: String,
+    val expiryMonth: Int,
+    val expiryYear: Int,
+    val cvv: String,
+    val amountKopecks: Long,
+)
+
+@Serializable
+data class DonationResultDto(
+    val status: String = "",
+    val operationId: String? = null,
+    val errorCode: String? = null,
+    val message: String? = null,
+)

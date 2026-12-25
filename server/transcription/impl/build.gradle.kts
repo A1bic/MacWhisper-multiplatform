@@ -12,6 +12,7 @@ dependencies {
     api(project(":server:recordings:api"))
     api(project(":server:infrastructure"))
     implementation(libs.ktor.server.core)
+    implementation(libs.ktor.server.auth.jwt)
     implementation(libs.ktor.client.core)
     implementation(libs.ktor.client.content.negotiation)
     implementation(libs.ktor.serialization.json)

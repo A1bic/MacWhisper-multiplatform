@@ -172,8 +172,11 @@ class FakeRecordingProvider : RecordingProvider {
         userId: UserId,
     ): RecordingDto? = recordings[recordingId]?.takeIf { it.first == userId }?.second
 
-    override suspend fun openAudio(recordingId: RecordingId): InputStream =
-        recordings[recordingId]?.third?.inputStream() ?: error("Запись ${recordingId.value} не найдена")
+    override suspend fun openAudio(
+        recordingId: RecordingId,
+        userId: UserId,
+    ): InputStream =
+        recordings[recordingId]?.takeIf { it.first == userId }?.third?.inputStream() ?: error("Запись ${recordingId.value} не найдена")
 }
 
 fun mockHttpClient(handler: MockRequestHandler) =

@@ -34,5 +34,5 @@ COPY --from=build /src/server/transcription/server/build/docker/libs libs
 COPY --from=build /src/server/transcription/server/build/docker/app app
 
 USER app
-EXPOSE 9091
+EXPOSE 9091 8086
 ENTRYPOINT ["java", "-cp", "/app/app/*:/app/libs/*", "ru.kovalenko.MainKt"]

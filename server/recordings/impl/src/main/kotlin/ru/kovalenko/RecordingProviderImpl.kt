@@ -17,8 +17,11 @@ class RecordingProviderImpl(
         userId: UserId,
     ): RecordingDto? = repository.findById(recordingId, userId)?.toDto()
 
-    override suspend fun openAudio(recordingId: RecordingId): InputStream {
-        val entity = repository.findById(recordingId) ?: error("Запись ${recordingId.value} не найдена")
+    override suspend fun openAudio(
+        recordingId: RecordingId,
+        userId: UserId,
+    ): InputStream {
+        val entity = repository.findById(recordingId, userId) ?: error("Запись ${recordingId.value} не найдена")
         return storage.open(entity.storageKey)
     }
 }

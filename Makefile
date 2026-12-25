@@ -1,4 +1,4 @@
-PARTED_MODULES := identity recordings summarization transcription
+PARTED_MODULES := identity recordings summarization transcription donations
 MODULES := app infrastructure shared-kernel 
 
 PARTS := api impl client server
@@ -9,7 +9,7 @@ PART_TARGETS := $(foreach m,$(PARTED_MODULES),$(addprefix build_$(m)_,$(PARTS)))
 GRADLE := ./gradlew
 
 DOCKER_COMPOSE := docker compose -f Docker/docker-compose.yaml
-DOCKER_SERVICES := identity recordings summarization transcription app
+DOCKER_SERVICES := identity recordings summarization transcription donations app gateway
 DOCKER_TARGETS := $(addprefix docker-up_,$(DOCKER_SERVICES))
 
 .PHONY: build run cache clean lint lint-fix all docker-up docker-down docker-build $(DOCKER_TARGETS) $(PLAIN_TARGETS) $(PART_TARGETS)

@@ -59,7 +59,7 @@ class RecordingProviderImplTest {
         runBlocking {
             val id = upload()
 
-            val bytes = provider.openAudio(id).use { it.readBytes() }
+            val bytes = provider.openAudio(id, owner).use { it.readBytes() }
 
             assertThat(bytes).isEqualTo(audio)
         }
@@ -72,7 +72,7 @@ class RecordingProviderImplTest {
 
             assertThatThrownBy {
                 runBlocking {
-                    provider.openAudio(id)
+                    provider.openAudio(id, owner)
                 }
             }.isInstanceOf(IllegalStateException::class.java)
                 .hasMessageContaining(id.value.toString())

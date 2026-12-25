@@ -10,6 +10,7 @@ dependencies {
     implementation(project(":server:recordings:impl"))
     implementation(project(":server:transcription:impl"))
     implementation(project(":server:summarization:impl"))
+    implementation(project(":server:donations:impl"))
 
     implementation(libs.ktor.server.netty)
     implementation(libs.ktor.server.config.yaml)

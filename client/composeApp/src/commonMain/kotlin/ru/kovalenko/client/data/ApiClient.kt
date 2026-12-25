@@ -249,6 +249,17 @@ class ApiClient(
         http { client.delete("$baseUrl/api/v1/summaries/$id") }.let { readUnit(it) }
     }
 
+    // Донаты
+
+    suspend fun donate(request: DonateRequestDto): DonationResultDto = authorized {
+        http {
+            client.post("$baseUrl/api/v1/donations") {
+                contentType(ContentType.Application.Json)
+                setBody(request)
+            }
+        }.let { readJson(it) }
+    }
+
     suspend fun refreshTokens() {
         refreshMutex.withLock {
             val refresh = tokenStore.refreshToken ?: throw ApiError.Unauthorized()

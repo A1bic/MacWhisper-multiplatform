@@ -39,7 +39,7 @@ class TranscriptionWorker(
             val recording =
                 audioProvider.find(job.recordingId, job.userId)
                     ?: error("Запись не найдена")
-            val bytes = audioProvider.openAudio(job.recordingId).use { it.readBytes() }
+            val bytes = audioProvider.openAudio(job.recordingId, job.userId).use { it.readBytes() }
 
             val result = transcribeWithRetry(job, recording.originalFileName ?: "audio.m4a", recording.mimeType, bytes)
 

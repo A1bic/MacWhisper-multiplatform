@@ -1,5 +1,20 @@
+ktor:
+  deployment:
+    port: 8086
+
 grpc:
   port: 9091
+
+jwt:
+  secret: "$JWT_SECRET:secret"
+  issuer: "macwhisper-backend"
+  audience: "whisper-android"
+  realm: "whisper-api"
+  accessTtlMinutes: 15
+  refreshTtlDays: 30
+
+recordings:
+  baseUrl: "$RECORDINGS_BASE_URL:http://localhost:8082"
 
 db:
   user: "$DB_USER:postgres"
@@ -11,3 +26,9 @@ kafka:
   topic: "transcription.jobs"
   groupId: "transcription-worker"
   partitions: 3
+
+transcription:
+  timeoutMs: "$TRANSCRIPTION_TIMEOUT_MS:300000"
+  retry:
+    maxAttempts: "$TRANSCRIPTION_RETRY_MAX_ATTEMPTS:3"
+    backoffBaseMs: "$TRANSCRIPTION_RETRY_BACKOFF_BASE_MS:1000"

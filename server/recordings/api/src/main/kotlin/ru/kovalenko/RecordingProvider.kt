@@ -11,5 +11,8 @@ interface RecordingProvider {
         userId: UserId,
     ): RecordingDto?
 
-    suspend fun openAudio(recordingId: RecordingId): InputStream
+    suspend fun openAudio(
+        recordingId: RecordingId,
+        userId: UserId,
+    ): InputStream
 }

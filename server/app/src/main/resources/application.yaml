@@ -45,3 +45,10 @@ summarization:
   retry:
     maxAttempts: "$SUMMARIZATION_RETRY_MAX_ATTEMPTS:3"
     backoffBaseMs: "$SUMMARIZATION_RETRY_BACKOFF_BASE_MS:1000"
+
+zbank:
+  baseUrl: "$ZBANK_BASE_URL:http://localhost:9999"
+  apiKey: "$ZBANK_MERCHANT_API_KEY:dev-key"
+  retry:
+    maxAttempts: "$ZBANK_RETRY_MAX_ATTEMPTS:3"
+    backoffBaseMs: "$ZBANK_RETRY_BACKOFF_BASE_MS:1000"

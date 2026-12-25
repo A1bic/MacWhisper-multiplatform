@@ -34,7 +34,10 @@ import ru.kovalenko.client.di.AppGraph
 import ru.kovalenko.client.util.formatIsoDateTime
 
 @Composable
-fun SettingsScreen(modifier: Modifier = Modifier) {
+fun SettingsScreen(
+    onDonate: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val vm: SettingsViewModel =
         viewModel { SettingsViewModel(AppGraph.api, AppGraph.settingsStore, AppGraph.tokenStore) }
     val state = vm.state
@@ -127,6 +130,11 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
 
             Button(onClick = vm::save, modifier = Modifier.fillMaxWidth()) {
                 Text("Сохранить")
+            }
+
+            SectionTitle("Поддержка")
+            Button(onClick = onDonate, modifier = Modifier.fillMaxWidth()) {
+                Text("Поддержать разработчика")
             }
 
             SectionTitle("Аккаунт")

@@ -51,4 +51,5 @@ fun Application.macWhisperModule() {
     val recordings = recordingsModule(database, minio)
     val transcriptions = transcriptionModule(database, httpClient, recordings)
     summarizationModule(database, httpClient, transcriptions)
+    donationsModule(httpClient)
 }

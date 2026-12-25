@@ -28,6 +28,7 @@ import ru.kovalenko.client.ui.auth.AuthScreen
 import ru.kovalenko.client.ui.chat.ChatScreen
 import ru.kovalenko.client.ui.chats.ChatsScreen
 import ru.kovalenko.client.ui.components.AppIcons
+import ru.kovalenko.client.ui.donate.DonateScreen
 import ru.kovalenko.client.ui.detail.RecordingDetailScreen
 import ru.kovalenko.client.ui.detail.TranscriptionDetailScreen
 import ru.kovalenko.client.ui.record.RecordScreen
@@ -83,7 +84,7 @@ private fun MainApp() {
             Screen.Recordings -> "recordings"
             Screen.Transcriptions, is Screen.TranscriptionDetail -> "transcriptions"
             Screen.Chats, is Screen.Chat -> "chats"
-            Screen.Settings -> "settings"
+            Screen.Settings, Screen.Donate -> "settings"
             Screen.Record, is Screen.RecordingDetail -> "recordings"
         }
     val isTop =
@@ -154,7 +155,13 @@ private fun MainApp() {
                     modifier = contentModifier,
                 )
 
-            is Screen.Settings -> SettingsScreen(modifier = contentModifier)
+            is Screen.Settings ->
+                SettingsScreen(
+                    onDonate = { navigator.open(Screen.Donate) },
+                    modifier = contentModifier,
+                )
+
+            is Screen.Donate -> DonateScreen(modifier = contentModifier)
 
             is Screen.Record -> RecordScreen(onBack = navigator::back, modifier = contentModifier)
 
@@ -190,6 +197,7 @@ private fun titleFor(screen: Screen): String =
         Screen.Transcriptions -> "Расшифровки"
         Screen.Chats -> "Чаты"
         Screen.Settings -> "Настройки"
+        Screen.Donate -> "Донат"
         is Screen.RecordingDetail -> "Запись"
         is Screen.Chat -> "Чат"
         is Screen.Record -> "Запись"

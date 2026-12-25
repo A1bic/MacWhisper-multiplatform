@@ -1,0 +1,18 @@
+ktor:
+  deployment:
+    port: 8085
+
+jwt:
+  secret: "$JWT_SECRET:secret"
+  issuer: "macwhisper-backend"
+  audience: "whisper-android"
+  realm: "whisper-api"
+  accessTtlMinutes: 15
+  refreshTtlDays: 30
+
+zbank:
+  baseUrl: "$ZBANK_BASE_URL:http://localhost:9999"
+  apiKey: "$ZBANK_MERCHANT_API_KEY:dev-key"
+  retry:
+    maxAttempts: "$ZBANK_RETRY_MAX_ATTEMPTS:3"
+    backoffBaseMs: "$ZBANK_RETRY_BACKOFF_BASE_MS:1000"
